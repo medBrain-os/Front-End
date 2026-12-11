@@ -9,12 +9,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check for package.json
+        id: npm-project
+        run: |
+          if [ -f package.json ]; then
+            echo "has_package=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_package=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.npm-project.outputs.has_package == 'true'
         with:
           node-version: '20'
+      - name: Skip npm checks
+        if: steps.npm-project.outputs.has_package != 'true'
+        run: echo "No package.json found at the repository root; skipping install, build, and test."
       - name: Install
+        if: steps.npm-project.outputs.has_package == 'true'
         run: npm ci || npm install
       - name: Build
+        if: steps.npm-project.outputs.has_package == 'true'
         run: npm run build --if-present
       - name: Test
+        if: steps.npm-project.outputs.has_package == 'true'
         run: npm test --if-present
